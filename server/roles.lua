@@ -51,6 +51,7 @@ exports('GetRoleTitle',function(src)
     return definition and definition.Title
 end)
 exports('HasPermission',allowed)
+EWE.HasPermission = allowed
 exports('GetPermissions',function(src)
     local result = {}
     for key in pairs(keys) do result[key] = allowed(src,key) end
@@ -136,6 +137,7 @@ exports('SetAccountRole',function(actor,target,account,name,changes)
     for src,current in pairs(EWE.Sessions) do
         if current.account == account then
             current.role,current.overrides = name,overrides
+            EWE.RefreshCommands(src)
             TriggerClientEvent('ewe:admin:changed',src)
         end
     end

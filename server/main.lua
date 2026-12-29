@@ -73,6 +73,7 @@ RegisterNetEvent('ewe:request',function(action,data)
         if action ~= 'open' then return end
         s = { src=src, state='loading' }
         sessions[src] = s
+        EWE.RefreshCommands(src)
     end
     if s.busy or (s.next and GetGameTimer()<s.next) then return send(s,'busy') end
     s.busy, s.next = true, GetGameTimer()+150
