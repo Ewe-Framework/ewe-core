@@ -8,6 +8,69 @@ local function valid(vehicle)
     return vehicle and vehicle ~= 0 and DoesEntityExist(vehicle) and GetEntityType(vehicle)==2
 end
 
+local function doorIndex(index)
+    return type(index)=='number' and math.tointeger(index) and index>=0 and index<=7
+end
+
+local function networkVehicle(vehicle)
+    if type(vehicle)~='number' or not math.tointeger(vehicle) or not valid(vehicle) then return false end
+    local net=NetworkGetNetworkIdFromEntity(vehicle)
+    return net~=nil and net>0
+end
+
+-- Use string keys so a sparse set of zero-based GTA door indices survives msgpack.
+local function doorStates(vehicle)
+    local current=Entity(vehicle).state.eweVehicleDoors
+    local states={}
+    if type(current)=='table' then
+        for index=0,7 do
+            local key=tostring(index)
+            local entry=current[key]
+            if type(entry)=='table' and type(entry.open)=='boolean' and type(entry.revision)=='number' then
+                states[key]={open=entry.open,revision=entry.revision}
+            end
+        end
+    end
+    return states
+end
+
+local function setDoors(vehicle,changes)
+    if not networkVehicle(vehicle) or type(changes)~='table' or not next(changes) then return false end
+    local states=doorStates(vehicle)
+    for index,open in pairs(changes) do
+        if not doorIndex(index) or type(open)~='boolean' then return false end
+        local key=tostring(index)
+        -- Repeating an explicit request also works after GTA physically moved the door.
+        states[key]={open=open,revision=(states[key] and states[key].revision or 0)+1}
+    end
+    Entity(vehicle).state:set('eweVehicleDoors',states,true)
+    return true
+end
+
+local function setDoor(vehicle,index,open)
+    if not doorIndex(index) or type(open)~='boolean' then return false end
+    return setDoors(vehicle,{[index]=open})
+end
+
+local function isOpen(vehicle,index)
+    if not doorIndex(index) or not networkVehicle(vehicle) then return nil end
+    local entry=doorStates(vehicle)[tostring(math.tointeger(index))]
+    if entry then return entry.open end
+    -- The server position native only covers indices 0 through 6.
+    return index<=6 and (GetVehicleDoorStatus(vehicle,index) or 0)>0
+end
+
+exports('SetVehicleDoors',setDoors)
+exports('SetVehicleDoor',setDoor)
+exports('OpenVehicleDoor',function(vehicle,index) return setDoor(vehicle,index,true) end)
+exports('CloseVehicleDoor',function(vehicle,index) return setDoor(vehicle,index,false) end)
+exports('IsVehicleDoorOpen',isOpen)
+exports('ToggleVehicleDoor',function(vehicle,index)
+    local open=isOpen(vehicle,index)
+    if open==nil then return false end
+    return setDoor(vehicle,index,not open),not open
+end)
+
 exports('GetVehiclePlate',function(vehicle)
     if valid(vehicle) then return plateText(vehicle) end
 end)

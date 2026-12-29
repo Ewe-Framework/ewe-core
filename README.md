@@ -1,6 +1,44 @@
 # ewe-core
 Framework Core
 
+## Networked vehicle doors
+
+Call these exports from a server resource after checking the player's permissions,
+keys, distance, routing bucket and lock rules as appropriate. Use a server vehicle
+entity handle. If the client supplies a network ID, resolve it on the server with
+`NetworkGetEntityFromNetworkId(netId)` and validate the resulting vehicle.
+
+```lua
+local core = exports['ewe-core']
+
+-- Open the boot, then close it when the interaction ends.
+core:OpenVehicleDoor(vehicle, 5)
+-- Later, when finished
+core:CloseVehicleDoor(vehicle, 5)
+
+-- Examples for other interactions
+core:SetVehicleDoor(vehicle, 4, true) -- bonnet
+core:SetVehicleDoors(vehicle, { [2] = true, [3] = true }) -- paired rear doors
+local accepted, open = core:ToggleVehicleDoor(vehicle, 0)
+local requested = core:IsVehicleDoorOpen(vehicle, 0)
+```
+
+Door indices are integers from 0 to 7. Most cars use 0 and 1 for the front
+doors, 2 and 3 for the rear, 4 for the bonnet and 5 for the boot. Check the
+specific model for cargo doors and extra panels.
+
+Setters return true when the server accepts the request. A batch with any
+invalid index or value is rejected in full. Omitted doors keep their state.
+Toggle also returns the new requested state on success. The query returns nil
+for invalid input. Before the first request it uses the server's door position
+for indices 0–6 and assumes index 7 is closed.
+
+The replicated `eweVehicleDoors` entity state bag lasts for the life of the
+vehicle. Clients apply changes when the vehicle streams in and when taking
+network control. Missing or damaged doors are skipped. The query reflects the
+last request even if physics subsequently moves a door. Use the exports for
+both opening and closing. Keep access decisions separate from door state.
+
 ## Player commands
 
 Declare `dependency 'ewe-core'` in your manifest. Register commands in a server

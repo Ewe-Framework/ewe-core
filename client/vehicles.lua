@@ -65,3 +65,65 @@ exports('RepairVehicle',repair)
 RegisterNetEvent('ewe:repair',function(net)
     if source==65535 and NetworkDoesEntityExistWithNetworkId(net) then repair(NetToVeh(net)) end
 end)
+
+-- Apply locally on every replica. Never take control away from the vehicle's owner.
+local tracked,pending={},{}
+local function applyDoors(vehicle,instant)
+    local states=Entity(vehicle).state.eweVehicleDoors
+    if type(states)~='table' then tracked[vehicle]=nil; return end
+    local previous=tracked[vehicle]
+    local net=VehToNet(vehicle)
+    local control=NetworkHasControlOfEntity(vehicle)
+    if previous and (previous.net~=net or (control and not previous.control)) then previous=nil end
+    local applied={net=net,control=control}
+    for index=0,7 do
+        local entry=states[tostring(index)]
+        if type(entry)=='table' and type(entry.open)=='boolean' and type(entry.revision)=='number'
+            and GetIsDoorValid(vehicle,index) and not IsVehicleDoorDamaged(vehicle,index) then
+            if not previous or previous[index]~=entry.revision then
+                if entry.open then SetVehicleDoorOpen(vehicle,index,false,instant)
+                else SetVehicleDoorShut(vehicle,index,instant) end
+            end
+            applied[index]=entry.revision
+        end
+    end
+    tracked[vehicle]=applied
+end
+
+AddStateBagChangeHandler('eweVehicleDoors',nil,function(bag)
+    if not bag:match('^entity:') or pending[bag] then return end
+    pending[bag]=true
+    CreateThread(function()
+        -- The handler fires before the bag has committed and sometimes before stream-in.
+        Wait(0)
+        local deadline=GetGameTimer()+10000
+        repeat
+            local vehicle=GetEntityFromStateBagName(bag)
+            if vehicle~=0 and DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle)
+                and NetworkGetEntityIsNetworked(vehicle) then
+                applyDoors(vehicle,false)
+                break
+            end
+            Wait(100)
+        until GetGameTimer()>=deadline
+        pending[bag]=nil
+    end)
+end)
+
+CreateThread(function()
+    -- Include vehicles already streamed when this resource starts.
+    for _,vehicle in ipairs(GetGamePool('CVehicle')) do
+        if NetworkGetEntityIsNetworked(vehicle) then applyDoors(vehicle,true) end
+    end
+    while true do
+        Wait(1000)
+        for vehicle,entry in pairs(tracked) do
+            if not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle)
+                or VehToNet(vehicle)~=entry.net then
+                tracked[vehicle]=nil
+            elseif NetworkHasControlOfEntity(vehicle)~=entry.control then
+                applyDoors(vehicle,true)
+            end
+        end
+    end
+end)
