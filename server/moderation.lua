@@ -35,7 +35,7 @@ end)
 
 local function participants(actor,target)
     local a,t = EWE.Sessions[actor],EWE.Sessions[target]
-    if not a or not t or not a.account or not t.account or actor == target then return end
+    if not a or not t or not a.account or not t.account then return end
     if IsPlayerAceAllowed(target,Config.OwnerAce) and not IsPlayerAceAllowed(actor,Config.OwnerAce) then return end
     return a,t
 end

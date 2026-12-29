@@ -22,6 +22,7 @@ Config.Roles = {
             Teleport          = true,
             ManageRoles       = true,
             ManagePermissions = true,
+            ManageInventory   = true,
             ChangeTime        = true,
             ChangeDate        = true,
             ChangeWeather     = true,

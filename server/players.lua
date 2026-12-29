@@ -30,11 +30,11 @@ exports('IsGodmode',function(src)
     local s=ready(src)
     return s and s.god==true or false
 end)
-exports('FreezePlayer',function(src,value)
+exports('FreezePlayer',function(src,value,selfFreeze)
     local s = EWE.Sessions[src]
     if not s or type(value)~='boolean' or (value and s.state~='ready') then return false end
     s.frozen=value
-    TriggerClientEvent('ewe:freeze',src,value)
+    TriggerClientEvent('ewe:freeze',src,value,selfFreeze==true)
     return true
 end)
 exports('TeleportPlayer',function(src,point)

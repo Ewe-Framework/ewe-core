@@ -68,7 +68,7 @@ local function canAssign(actor,name)
 end
 
 local function canEdit(actor,target)
-    if actor == target or not canAssign(actor,role(target)) then return false end
+    if not canAssign(actor,role(target)) then return false end
     if role(actor) == 'owner' then return true end
     for key in pairs(editable) do
         if EWE.Sessions[target].overrides[key] == true and not allowed(actor,key) then return false end
@@ -111,6 +111,12 @@ exports('SetAccountRole',function(actor,target,account,name,changes)
         if not editable[key] or type(value) ~= 'boolean' then return false end
         if value and role(actor) ~= 'owner' and not allowed(actor,key) then return false end
         overrides[key] = value
+    end
+    -- Self-edits must not regain denied permissions by switching roles or clearing overrides.
+    if actor==target then
+        for key,value in pairs(roles[name].Permissions) do
+            if value==true and overrides[key]~=false and not allowed(actor,key) then return false end
+        end
     end
 
     local actorAccount = EWE.Sessions[actor].account

@@ -3,6 +3,12 @@ local function stop()
     local s=watching
     if not s then return end
     watching=nil
+    if s.camera then
+        RenderScriptCams(false,false,0,true,true)
+        DestroyCam(s.camera,false)
+        TriggerEvent('ewe:spectate:ended',s.owner)
+        return
+    end
     NetworkSetInSpectatorMode(false,s.target or PlayerPedId())
     ClearFocus()
     if DoesEntityExist(s.ped) then
@@ -25,6 +31,34 @@ exports('SpectatePlayer',function(d)
     local s={owner=GetInvokingResource(),ped=ped,pos=GetEntityCoords(ped),heading=GetEntityHeading(ped),visible=IsEntityVisible(ped),
         collision=not GetEntityCollisionDisabled(ped),frozen=IsEntityPositionFrozen(ped)}
     watching=s
+    -- Network spectator mode moves and hides the observer, so use an orbit camera for self.
+    if d.id==GetPlayerServerId(PlayerId()) then
+        s.camera=CreateCam('DEFAULT_SCRIPTED_CAMERA',true)
+        local yaw,height=math.rad(s.heading),0.55
+        local function position()
+            local pos=GetEntityCoords(ped)
+            SetCamCoord(s.camera,pos.x-3.0*math.sin(yaw),pos.y+3.0*math.cos(yaw),pos.z+height)
+            PointCamAtEntity(s.camera,ped,0.0,0.0,0.0,true)
+        end
+        position()
+        RenderScriptCams(true,false,0,true,true)
+        CreateThread(function()
+            if watching~=s then return end
+            TriggerEvent('ewe:spectate:started',s.owner,d.id)
+            while watching==s do
+                DisableControlAction(0,177,true)
+                DisableControlAction(0,1,true)
+                DisableControlAction(0,2,true)
+                if IsDisabledControlJustPressed(0,177) or PlayerPedId()~=ped or IsEntityDead(ped) then break end
+                yaw=yaw-GetDisabledControlNormal(0,1)*4.0
+                height=math.max(-0.6,math.min(2.5,height+GetDisabledControlNormal(0,2)*4.0))
+                position()
+                Wait(0)
+            end
+            if watching==s then stop() end
+        end)
+        return true
+    end
     CreateThread(function()
         if watching~=s then return end
         SetEntityVisible(ped,false,false)

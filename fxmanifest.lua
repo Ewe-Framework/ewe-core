@@ -37,9 +37,6 @@ server_scripts {
     'server/world.lua'
 }
 
-escrow_ignore {
-    'config/*.lua'
-}
 dependencies {
     'oxmysql',
     '/onesync'

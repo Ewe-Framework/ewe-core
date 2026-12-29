@@ -40,10 +40,10 @@ local function unlock()
     if locked and DoesEntityExist(locked) then FreezeEntityPosition(locked,false) end
     locked=nil
 end
-RegisterNetEvent('ewe:freeze',function(enabled)
+RegisterNetEvent('ewe:freeze',function(enabled,selfFreeze)
     if source~=65535 or enabled==frozen then return end
     frozen=enabled
-    TriggerEvent('ewe:player:frozen',enabled)
+    TriggerEvent('ewe:player:frozen',enabled,selfFreeze)
     if not enabled then return unlock() end
     CreateThread(function()
         while frozen do
