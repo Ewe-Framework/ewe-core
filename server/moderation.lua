@@ -33,15 +33,15 @@ exports('LogAdminAction',function(actor,action,target,details)
         {actor,action,target or 0,json.encode(details or {})})
 end)
 
-local function participants(actor,target)
+local function participants(actor,target,key)
     local a,t = EWE.Sessions[actor],EWE.Sessions[target]
     if not a or not t or not a.account or not t.account then return end
-    if IsPlayerAceAllowed(target,Config.OwnerAce) and not IsPlayerAceAllowed(actor,Config.OwnerAce) then return end
+    if not EWE.CanManagePlayer(actor,target,key) then return end
     return a,t
 end
 
 exports('KickPlayer',function(actor,target,reason)
-    local a = participants(actor,target)
+    local a = participants(actor,target,'KickPlayer')
     reason = text(reason)
     if not a or not reason then return false end
     DropPlayer(target,'Kicked - '..reason)
@@ -49,7 +49,7 @@ exports('KickPlayer',function(actor,target,reason)
 end)
 
 exports('WarnPlayer',function(actor,target,reason)
-    local a,t = participants(actor,target)
+    local a,t = participants(actor,target,'WarnPlayer')
     reason = text(reason)
     if not a or not reason then return false end
     local id = MySQL.insert.await('INSERT INTO ewe_warnings (issued_by,account_id,reason) VALUES (?,?,?)',
@@ -59,7 +59,7 @@ exports('WarnPlayer',function(actor,target,reason)
 end)
 
 exports('BanPlayer',function(actor,target,reason,minutes)
-    local a,t = participants(actor,target)
+    local a,t = participants(actor,target,'BanPlayer')
     reason = text(reason)
     if not a or not reason or IsPlayerAceAllowed(target,Config.OwnerAce) then return false end
     if type(minutes) ~= 'number' or not math.tointeger(minutes) or minutes<0 or minutes>5256000 then return false end
