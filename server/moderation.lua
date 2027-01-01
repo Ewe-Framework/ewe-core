@@ -81,22 +81,39 @@ exports('UnbanPlayer',function(actor,id,reason)
         {s.account,reason,id}) == 1
 end)
 
-local function page(n)
-    return type(n)=='number' and math.tointeger(n) and n>=0 and n<1000000 and n*25 or 0
+local function history(sql,account,n)
+    local offset=type(n)=='number' and math.tointeger(n) and n>=0 and n<1000000 and n*25 or 0
+    local rows=MySQL.query.await(sql..' ORDER BY id DESC LIMIT 26 OFFSET '..offset,account and {account} or {})
+    local more=#rows>25
+    if more then table.remove(rows) end
+    for _,row in ipairs(rows) do
+        row.issued=os.date('!%d %b %Y, %H:%M UTC',row.issued)
+    end
+    return rows,more
 end
 
 exports('GetPlayerWarnings',function(account,n)
-    return MySQL.query.await([[
-        SELECT id,account_id,issued_by,reason,DATE_FORMAT(issued_at,'%Y-%m-%d %H:%i') AS issued
-        FROM ewe_warnings WHERE account_id=? ORDER BY id DESC LIMIT 25 OFFSET ]]..page(n),{account})
+    return history([[
+        SELECT id,account_id,issued_by,reason,UNIX_TIMESTAMP(issued_at) AS issued
+        FROM ewe_warnings WHERE account_id=?]],account,n)
+end)
+
+exports('GetPlayerKicks',function(account,n)
+    return history([[
+        SELECT id,target_id AS account_id,actor_id AS issued_by,UNIX_TIMESTAMP(created_at) AS issued,
+            JSON_UNQUOTE(JSON_EXTRACT(details,'$.reason')) AS reason
+        FROM ewe_admin_logs WHERE target_id=? AND action='kick']],account,n)
 end)
 
 exports('GetPlayerBans',function(account,n)
     local where = account and 'account_id=?' or active
-    return MySQL.query.await([[
-        SELECT id,account_id,issued_by,reason,DATE_FORMAT(issued_at,'%Y-%m-%d %H:%i') AS issued,
-            DATE_FORMAT(expires_at,'%Y-%m-%d %H:%i UTC') AS expiry,revoked_by,revoke_reason,revoked_at
-        FROM ewe_bans WHERE ]]..where..' ORDER BY id DESC LIMIT 25 OFFSET '..page(n),account and {account} or {})
+    return history([[
+        SELECT id,account_id,issued_by,reason,UNIX_TIMESTAMP(issued_at) AS issued,
+            DATE_FORMAT(expires_at,'%d %b %Y, %H:%i UTC') AS expiry,revoked_by,revoke_reason,
+            DATE_FORMAT(revoked_at,'%d %b %Y, %H:%i UTC') AS revoked_at,
+            CASE WHEN revoked_at IS NOT NULL THEN 'REVOKED'
+                 WHEN expires_at<=UTC_TIMESTAMP() THEN 'EXPIRED' ELSE 'ACTIVE' END AS status
+        FROM ewe_bans WHERE ]]..where,account,n)
 end)
 
 local announcementTypes={info=true,success=true,warning=true,error=true}

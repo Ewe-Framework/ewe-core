@@ -1,6 +1,8 @@
 # ewe-core
 Framework Core
 
+See [Employment and finance](EMPLOYMENT-AND-FINANCE.md) for database setup, job providers, banking, payroll and server exports.
+
 ## Role hierarchy
 
 Set a positive integer `Rank` on each custom role in `config/roles.lua`. Lower numbers
@@ -109,3 +111,5 @@ checked once per second.
 | `/car model` | SpawnVehicle | Spawn a model such as `sultan` |
 | `/fix` | RepairVehicle | Repair the vehicle you are driving |
 | `/revive [id]` | HealPlayer | Heal or revive yourself or the specified server ID |
+
+See [Banking and lending](BANKING.md) for configuration, credit events and merchant finance.

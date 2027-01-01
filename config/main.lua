@@ -4,6 +4,14 @@ Config = Config or {}
 -- Account Settings
 Config.Identifier = 'license' -- Changing this can prevent players from finding existing accounts.
 
+-- Public character identifier. A and # draw from the two alphabets.
+-- Other characters are fixed. Format changes only affect future allocations.
+Config.CitizenID = {
+    Format = 'AAA#####',
+    Letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ', -- omit I and O
+    Numbers = '0123456789',
+}
+
 -- Spawn Settings
 -- 'select' lets players choose a location. 'default' uses the location number below.
 -- 'last' uses the last saved position. Without a valid position, the New setting applies.
@@ -22,3 +30,4 @@ Config.Spawn = {
     -- Used when no spawn locations are registered. Format is vector4(x, y, z, heading).
     Fallback = vector4(-1037.71, -2737.87, 20.17, 329.0),
 }
+

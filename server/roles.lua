@@ -66,6 +66,7 @@ exports('GetPermissions',function(src)
 end)
 
 local hierarchyKeys = {
+    ViewIdentifiers='ViewIdentifiers',
     ManageRoles='Roles', ManagePermissions='Permissions', ManageInventory='ManageInventory',
     WarnPlayer='Warn', KickPlayer='Kick', BanPlayer='Ban', FreezePlayer='Freeze',
     KillPlayer='Kill', SpectatePlayer='Spectate', HealPlayer='Heal', TeleportPlayer='Teleport'

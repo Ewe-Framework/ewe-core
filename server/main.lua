@@ -21,6 +21,8 @@ MySQL.ready(function()
     for statement in LoadResourceFile(GetCurrentResourceName(), 'sql/schema.sql'):gmatch('([^;]+);') do
         MySQL.query.await(statement)
     end
+    EWE.CitizenIDs.start()
+    EWE.Services.start()
     available = true
     EWE.StorageReady = true
     print('EWE storage ready')

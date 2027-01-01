@@ -1,40 +1,30 @@
 -- DO NOT REMOVE
 Config = Config or {}
 
--- Job Settings
-Config.DefaultJob = {Name = 'unemployed', Grade = 1}
-Config.Jobs = {
-    ['unemployed'] = {
-        Title = 'Civilian',
-        Grades = {
-            [1] = {Label = 'Homeless'},
-            [2] = {Label = 'Beneficary'},
-        },
+-- Rank 10 outranks rank 20. A character with no jobs is a civilian.
+Config.Employment = {
+    MaxJobs = 5,
+    AllowMultipleDuty = false,
+    ResetDutyOnDisconnect = true,
+    UnemployedTitle = 'Civilian',
+
+    -- true allows peers and superiors. Self promotion is always disabled.
+    HierarchyPermissions = {
+        Hire=false, 
+        Fire=false, 
+        Promote=false, 
+        Demote=false,
+        ManageRoles=false, 
+        ManagePermissions=false, 
+        ManageSalaries=false, 
+        ManageDuty=false,
     },
 
-    ['tow'] = {
-        Title = 'Towing Is Us',
-        Grades = {
-            [1] = {
-                Label = 'Newbie',
-                Permissions = {
-                    Hire = false,
-                    Fire = false,
-                    Promote = false,
-                    Demote = false,
-                    ManageFunds = false,
-                },
-            },
-            [2] = {
-                Label = 'The Boss',
-                Permissions = {
-                    Hire = true,
-                    Fire = true,
-                    Promote = true,
-                    Demote = true,
-                    ManageFunds = true,
-                },
-            },
-        },
+    -- List the job types each server resource may register and use.
+    Providers = {
+        ['ewe-police'] = { law_enforcement=true, government=true },
+        ['ewe-ambulance'] = { medical=true, government=true },
+        ['ewe-mechanic'] = { mechanic=true, towing=true },
+        ['ewe-businesses'] = { business=true, mechanic=true },
     },
 }

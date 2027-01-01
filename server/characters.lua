@@ -77,6 +77,21 @@ local function appearance(a, model)
     return result
 end
 
+local creationOutfits
+exports('SetCreationOutfits',function(customize,outfits)
+    assert(type(customize)=='boolean','Invalid CustomizeOnCreation')
+    if customize then creationOutfits=nil return end
+    local presets={}
+    for _,model in ipairs({'male','female'}) do
+        local preset=assert(appearance(outfits[model],model),'Invalid creation outfit for '..model)
+        for key,blocked in pairs(creationBlacklist) do
+            assert(not blocked[preset[key]],'Blacklisted '..key..' in creation outfit for '..model)
+        end
+        presets[model]=preset
+    end
+    creationOutfits=presets
+end)
+
 local function valid(p)
     return type(p)=='table' and tonumber(p.x) and tonumber(p.y) and tonumber(p.z)
         and math.abs(p.x)<9000 and math.abs(p.y)<9000 and p.z > -100 and p.z < 1500
@@ -129,15 +144,13 @@ exports('SetSpawnLocations',function(config)
 end)
 
 local function list(s)
-    local rows = MySQL.query.await('SELECT id,slot,identity_data,appearance,job,grade,position,health,armour,playtime FROM ewe_characters WHERE account_id=? AND deleted_at IS NULL ORDER BY slot',{s.account})
+    local rows = MySQL.query.await('SELECT id,citizen_id AS citizenId,slot,identity_data,appearance,position,health,armour,playtime FROM ewe_characters WHERE account_id=? AND deleted_at IS NULL ORDER BY slot',{s.account})
     s.characters = {}
     for _,c in ipairs(rows) do
         c.identity, c.identity_data = json.decode(c.identity_data), nil
         c.appearance = json.decode(c.appearance)
         c.position = c.position and json.decode(c.position)
         c.locations = locations(c)
-        local job = Config.Jobs[c.job]
-        c.title = job and job.Title or c.job
         s.characters[c.id] = c
     end
     s.state = 'selecting'
@@ -223,7 +236,8 @@ function characters.Handle(s, action, data)
     local c = s.characters[data.id]
     if action == 'create' then
         local info = identity(data.identity)
-        local look = info and appearance(data.appearance, info.gender:lower())
+        local model = info and info.gender:lower()
+        local look = model and appearance(creationOutfits and creationOutfits[model] or data.appearance,model)
         if not info or not look then return send(s,'error','Check your identity, date and appearance.','INVALID_CHARACTER') end
         for _,f in ipairs(Config.Appearance) do
             if f.texture and EWE.EquipmentFields and EWE.EquipmentFields[f.key] then
@@ -246,8 +260,7 @@ function characters.Handle(s, action, data)
         end
         local slot = 1
         while taken[slot] do slot = slot + 1 end
-        MySQL.insert.await('INSERT INTO ewe_characters (account_id,slot,identity_data,appearance,job,grade) VALUES (?,?,?,?,?,?)',
-            {s.account,slot,json.encode(info),json.encode(look),Config.DefaultJob.Name,Config.DefaultJob.Grade})
+        EWE.CitizenIDs.create(s.account,slot,info,look)
         return list(s)
     elseif c and action == 'delete' then
         MySQL.update.await('UPDATE ewe_characters SET deleted_at=NOW(),slot=NULL WHERE account_id=? AND id=? AND deleted_at IS NULL',{s.account,c.id})

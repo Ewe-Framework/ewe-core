@@ -4,6 +4,7 @@ local commands,registered = {},{}
 local function canRun(src,command)
     local session = EWE.Sessions[src]
     return command and session and session.state == 'ready'
+        and (not command.job or EWE.Jobs.command(src,command.job))
         and (command.permission == nil or EWE.HasPermission(src,command.permission))
 end
 
@@ -33,6 +34,9 @@ exports('RegisterCommand',function(name,options,handler)
     assert(type(options)=='table' and (type(handler)=='function' or type(handler)=='table'),
         'Expected command options and a callback')
     assert(options.permission==nil or Config.Permissions[options.permission],'Unknown EWE permission')
+    if options.Job then
+        assert(type(options.Job)=='table' and EWE.Services.name(options.Job.Name),'Invalid job')
+    end
     if commands[name] then return false end
     if not registered[name] then
         for _,entry in ipairs(GetRegisteredCommands()) do
@@ -45,7 +49,7 @@ exports('RegisterCommand',function(name,options,handler)
         end,false)
         registered[name] = true
     end
-    commands[name] = {owner=owner,handler=handler,permission=options.permission,
+    commands[name] = {owner=owner,handler=handler,permission=options.permission,job=options.Job,
         suggestion={help=options.help or '',params=options.params}}
     refreshAll()
     return true

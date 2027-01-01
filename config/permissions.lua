@@ -4,6 +4,7 @@ Config = Config or {}
 -- Permission keys and their admin menu locale keys.
 Config.Permissions = {
     ['ManageInventory'] = 'MANAGE_INVENTORY',
+    ['ViewIdentifiers'] = 'IDENTIFIERS',
     ['Announcements'] = 'ANNOUNCEMENTS',
     ['BanPlayer'] = 'BAN_PLAYER',
     ['FreezePlayer'] = 'FREEZE',
